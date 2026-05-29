@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>국내 여행 동선 생성기</title>
+
+  <style>
+    :root {
+      --bg: #f3f6f4;
+      --bg-accent: #e4efe8;
+      --surface: rgba(255, 255, 255, 0.9);
+      --surface-strong: #ffffff;
+      --surface-muted: #f7faf8;
+      --text: #16201c;
+      --muted: #66756d;
+      --line: rgba(22, 32, 28, 0.08);
+      --line-strong: rgba(22, 32, 28, 0.12);
+      --brand: #1f7a5a;
+      --brand-strong: #15563f;
+      --brand-soft: #e7f4ee;
+      --shadow: 0 20px 60px rgba(28, 52, 43, 0.08);
+      --radius-xl: 32px;
+      --radius-lg: 24px;
+      --radius-md: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(228, 239, 232, 0.95), transparent 28%),
+        linear-gradient(180deg, #f8fbf9 0%, var(--bg) 100%);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 620px;
+      margin: 0 auto;
+      padding: 40px 18px 72px;
+    }
+
+    .header {
+      text-align: left;
+      margin-bottom: 24px;
+      padding: 8px 2px 0;
+    }
+
+    .header::before {
+      content: "TRAVEL PLANNER";
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(31, 122, 90, 0.12);
+      color: var(--brand);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      margin-bottom: 14px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 38px;
+      line-height: 1.08;
+      letter-spacing: -1.2px;
+      font-weight: 900;
+    }
+
+    .header p {
+      max-width: 480px;
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    label {
+      display: block;
+      margin: 18px 0 9px;
+      font-weight: 800;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 15px 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      font-size: 16px;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+    }
+
+    input:focus, select:focus {
+      border-color: rgba(31, 122, 90, 0.38);
+      box-shadow: 0 0 0 4px rgba(31, 122, 90, 0.12);
+      transform: translateY(-1px);
+    }
+
+    button {
+      width: 100%;
+      border: none;
+      border-radius: 20px;
+      padding: 16px;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      margin-top: 18px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+
+    button:active { transform: scale(0.98); }
+
+    .primary {
+      background: linear-gradient(135deg, var(--brand) 0%, #309f76 100%);
+      color: #fff;
+      box-shadow: 0 16px 32px rgba(31, 122, 90, 0.24);
+    }
+
+    .copy {
+      background: #18221e;
+      color: #fff;
+      box-shadow: 0 14px 26px rgba(24, 34, 30, 0.12);
+    }
+
+    .notice {
+      font-size: 13px;
+      color: var(--muted);
+      background: linear-gradient(180deg, rgba(247, 250, 248, 0.95), rgba(241, 247, 243, 0.95));
+      border: 1px solid rgba(31, 122, 90, 0.08);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-top: 14px;
+      line-height: 1.6;
+    }
+
+    #result {
+      display: grid;
+      gap: 20px;
+      margin-top: 24px;
+    }
+
+    .result-card {
+      background:
+        radial-gradient(circle at top right, rgba(31, 122, 90, 0.12), transparent 32%),
+        var(--surface-strong);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .summary-card {
+      background:
+        linear-gradient(140deg, #1d6e53 0%, #2c8f69 58%, #86c9a9 100%);
+      color: #fff;
+      box-shadow: 0 22px 40px rgba(29, 110, 83, 0.26);
+    }
+
+    .summary-eyebrow {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.8;
+    }
+
+    .summary-title {
+      font-size: 26px;
+      line-height: 1.2;
+      font-weight: 900;
+      margin-top: 10px;
+      letter-spacing: -0.6px;
+    }
+
+    .summary-meta {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .summary-pill {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 18px;
+      padding: 12px;
+      backdrop-filter: blur(10px);
+    }
+
+    .summary-pill-label {
+      font-size: 11px;
+      opacity: 0.78;
+      margin-bottom: 4px;
+    }
+
+    .summary-pill-value {
+      font-size: 15px;
+      font-weight: 900;
+      line-height: 1.35;
+    }
+
+    .day-card {
+      overflow: hidden;
+    }
+
+    .day-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .day-title {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: -0.4px;
+      margin-bottom: 0;
+    }
+
+    .day-subtitle {
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .score {
+      display: inline-block;
+      padding: 8px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 900;
+      background: var(--brand-soft);
+      color: var(--brand-strong);
+      margin-bottom: 0;
+      white-space: nowrap;
+    }
+
+    .area-box {
+      background: linear-gradient(180deg, #fbfdfc 0%, #f4f8f6 100%);
+      border: 1px solid rgba(31, 122, 90, 0.1);
+      border-radius: 20px;
+      padding: 14px 16px;
+      margin: 12px 0 14px;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.5;
+    }
+
+    .area-box span {
+      color: var(--brand);
+    }
+
+    .route-map {
+      background: var(--surface-muted);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 16px;
+      margin: 14px 0 18px;
+    }
+
+    .route-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    .route-point {
+      background: #fff;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      padding: 12px 14px;
+      font-weight: 900;
+      text-align: center;
+      box-shadow: 0 8px 16px rgba(18, 31, 26, 0.04);
+    }
+
+    .route-line {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 8px 0;
+    }
+
+    .schedule-item {
+      display: grid;
+      grid-template-columns: 72px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 14px 15px;
+      margin: 10px 0;
+      box-shadow: 0 10px 22px rgba(24, 34, 30, 0.04);
+    }
+
+    .time {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 38px;
+      font-size: 13px;
+      color: var(--brand);
+      font-weight: 800;
+      background: var(--brand-soft);
+      border-radius: 14px;
+      padding: 0 10px;
+    }
+
+    .schedule-body {
+      min-width: 0;
+    }
+
+    .place {
+      font-size: 17px;
+      font-weight: 900;
+      margin-top: 2px;
+      letter-spacing: -0.2px;
+    }
+
+    .desc {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+
+    .message {
+      text-align: center;
+      font-size: 14px;
+      color: var(--brand);
+      margin-top: 12px;
+      display: none;
+    }
+
+    @media (max-width: 520px) {
+      .summary-meta {
+        grid-template-columns: 1fr;
+      }
+
+      .day-header {
+        flex-direction: column;
+      }
+
+      .schedule-item {
+        grid-template-columns: 1fr;
+      }
+
+      .time {
+        justify-content: flex-start;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>국내 여행<br>동선 생성기</h1>
+      <p>지역과 기간만 입력하면 추천 장소, 일차별 일정, 이동 구역, 동선을 자동으로 정리합니다.</p>
+    </div>
+
+    <div class="card">
+      <label>여행 지역</label>
+      <input id="region" placeholder="예: 서울, 부산, 인천, 광주, 대구, 전주, 경주, 여수, 제주도" />
+
+      <label>여행 일수</label>
+      <select id="days">
+        <option value="1">당일치기</option>
+        <option value="2">1박 2일</option>
+        <option value="3" selected>2박 3일</option>
+        <option value="4">3박 4일</option>
+      </select>
+
+      <label>여행 스타일</label>
+      <select id="travelStyle">
+        <option value="balanced" selected>균형형</option>
+        <option value="healing">힐링</option>
+        <option value="foodie">맛집 탐방</option>
+        <option value="photo">사진 명소</option>
+        <option value="activity">액티브</option>
+        <option value="culture">문화·역사</option>
+      </select>
+
+      <button class="primary" onclick="generatePlan()">일정 생성하기</button>
+
+      <div class="notice">
+        지도 API 없이 구역, 이모지, 세로 노선도를 활용해 직관적인 여행 동선을 보여줍니다.
+      </div>
+    </div>
+
+    <div id="result"></div>
+
+    <button id="copyBtn" class="copy" onclick="copyPlan()" style="display:none;">
+      일정 복사하기
+    </button>
+
+    <div id="copyMessage" class="message">일정이 복사되었습니다.</div>
+  </div>
+
+  <script>
+    const travelData = {
+      "강릉": [
+        { name: "안목해변", emoji: "🌊", area: "안목", category: "바다", bestTime: "오전", desc: "바다 산책과 카페거리를 함께 즐기기 좋은 강릉 대표 해변" },
+        { name: "안목커피거리", emoji: "☕", area: "안목", category: "카페", bestTime: "오후", desc: "안목해변과 함께 묶기 좋은 강릉 대표 카페거리" },
+        { name: "경포해변", emoji: "🏖️", area: "경포", category: "바다", bestTime: "오전", desc: "넓은 백사장과 바다 풍경이 좋은 강릉 대표 해변" },
+        { name: "경포대", emoji: "🏛️", area: "경포", category: "관광지", bestTime: "오후", desc: "경포호와 함께 둘러보기 좋은 명소" },
+        { name: "경포호", emoji: "🚶", area: "경포", category: "산책", bestTime: "오후", desc: "가볍게 걷기 좋은 호수 산책 코스" },
+        { name: "강문해변", emoji: "🌊", area: "경포", category: "바다", bestTime: "오후", desc: "경포 일대와 함께 묶기 좋은 해변" },
+        { name: "송정해변", emoji: "🌊", area: "안목", category: "바다", bestTime: "오전", desc: "여유롭게 바다를 즐기기 좋은 해변" },
+        { name: "사천진해변", emoji: "🌊", area: "사천", category: "바다", bestTime: "오전", desc: "조용한 바다 분위기를 즐기기 좋은 해변" },
+        { name: "주문진해변", emoji: "🌊", area: "주문진", category: "바다", bestTime: "오전", desc: "북부 해안 코스로 넣기 좋은 해변" },
+        { name: "주문진항", emoji: "⚓", area: "주문진", category: "항구", bestTime: "오후", desc: "항구 풍경과 바다 분위기를 느끼기 좋은 곳" },
+        { name: "주문진수산시장", emoji: "🐟", area: "주문진", category: "시장", bestTime: "점심", desc: "해산물 먹거리와 시장 구경을 함께 하기 좋은 곳" },
+        { name: "중앙시장", emoji: "🛍️", area: "시내", category: "시장", bestTime: "저녁", desc: "강릉 먹거리와 간식을 즐기기 좋은 대표 시장" },
+        { name: "월화거리", emoji: "🌙", area: "시내", category: "거리", bestTime: "저녁", desc: "중앙시장과 함께 걷기 좋은 시내 산책 코스" },
+        { name: "초당순두부거리", emoji: "🍜", area: "초당", category: "맛집", bestTime: "점심", desc: "강릉 대표 음식 코스로 넣기 좋은 거리" },
+        { name: "오죽헌", emoji: "🏛️", area: "시내", category: "역사", bestTime: "오전", desc: "강릉의 역사와 전통을 느낄 수 있는 명소" },
+        { name: "선교장", emoji: "🏯", area: "시내", category: "역사", bestTime: "오후", desc: "고즈넉한 한옥 분위기를 느끼기 좋은 문화유산" },
+        { name: "허균·허난설헌기념공원", emoji: "📚", area: "초당", category: "역사", bestTime: "오후", desc: "초당 일대와 함께 둘러보기 좋은 문학·역사 공간" },
+        { name: "아르떼뮤지엄 강릉", emoji: "🎨", area: "경포", category: "전시", bestTime: "오후", desc: "날씨와 상관없이 즐기기 좋은 전시 공간" },
+        { name: "참소리축음기·에디슨과학박물관", emoji: "🎧", area: "경포", category: "전시", bestTime: "오후", desc: "경포 일대 실내 일정으로 넣기 좋은 박물관" },
+        { name: "하슬라아트월드", emoji: "🎨", area: "정동진", category: "전시", bestTime: "오후", desc: "바다 전망과 예술 공간을 함께 즐길 수 있는 명소" },
+        { name: "정동진해변", emoji: "🌅", area: "정동진", category: "바다", bestTime: "오전", desc: "일출과 바다 풍경으로 유명한 강릉 남부 해변" },
+        { name: "정동진역", emoji: "🚉", area: "정동진", category: "관광지", bestTime: "오전", desc: "정동진 여행의 상징적인 포토 스팟" },
+        { name: "모래시계공원", emoji: "⏳", area: "정동진", category: "공원", bestTime: "오후", desc: "정동진해변과 함께 둘러보기 좋은 공원" },
+        { name: "정동심곡바다부채길", emoji: "🚶", area: "정동진", category: "산책", bestTime: "오후", desc: "바다 절벽을 따라 걷는 풍경 좋은 산책 코스" },
+        { name: "강릉솔향수목원", emoji: "🌲", area: "시내", category: "자연", bestTime: "오후", desc: "조용하게 자연 속 산책을 즐기기 좋은 수목원" },
+        { name: "테라로사 커피공장", emoji: "☕", area: "시내", category: "카페", bestTime: "오후", desc: "강릉 커피 여행 코스로 넣기 좋은 유명 카페" },
+        { name: "대관령 자연휴양림", emoji: "🌲", area: "대관령", category: "자연", bestTime: "오전", desc: "숲과 산책을 좋아하는 여행자에게 좋은 자연 코스" },
+        { name: "안반데기", emoji: "⛰️", area: "대관령", category: "자연", bestTime: "오후", desc: "탁 트인 고지대 풍경을 볼 수 있는 드라이브 코스" },
+        { name: "사근진해변", emoji: "🌊", area: "경포", category: "바다", bestTime: "오전", desc: "경포 일대에서 함께 둘러보기 좋은 조용한 해변" },
+        { name: "영진해변", emoji: "🌊", area: "주문진", category: "바다", bestTime: "오전", desc: "주문진 코스와 함께 넣기 좋은 북부 해변" }
+      ],
+
+      "서울": [
+        { name: "경복궁", emoji: "🏯", area: "종로", category: "역사", bestTime: "오전", desc: "서울 대표 궁궐로 오전 일정에 잘 어울리는 명소" },
+        { name: "북촌한옥마을", emoji: "🏘️", area: "종로", category: "관광지", bestTime: "오전", desc: "한옥 골목과 서울 풍경을 함께 즐기기 좋은 곳" },
+        { name: "인사동", emoji: "🖼️", area: "종로", category: "거리", bestTime: "오후", desc: "전통 공예와 카페, 골목 산책이 어울리는 거리" },
+        { name: "광장시장", emoji: "🥟", area: "종로", category: "시장", bestTime: "점심", desc: "먹거리 중심으로 들르기 좋은 서울 대표 시장" },
+        { name: "청계천", emoji: "🚶", area: "종로", category: "산책", bestTime: "저녁", desc: "도심 속 산책 코스로 마무리하기 좋은 곳" },
+        { name: "창덕궁", emoji: "🏛️", area: "종로", category: "역사", bestTime: "오전", desc: "고즈넉한 궁궐 분위기를 느끼기 좋은 문화유산" },
+        { name: "익선동", emoji: "☕", area: "종로", category: "카페", bestTime: "오후", desc: "한옥 감성과 카페를 함께 즐기기 좋은 골목" },
+        { name: "N서울타워", emoji: "🗼", area: "남산", category: "야경", bestTime: "저녁", desc: "서울 전경을 한눈에 볼 수 있는 대표 전망 명소" },
+        { name: "남산공원", emoji: "🌿", area: "남산", category: "공원", bestTime: "오후", desc: "도심 속 자연과 산책을 함께 즐기기 좋은 공원" },
+        { name: "명동", emoji: "🛍️", area: "명동", category: "쇼핑", bestTime: "저녁", desc: "쇼핑과 길거리 먹거리로 활기찬 중심 상권" },
+        { name: "덕수궁", emoji: "🏛️", area: "시청", category: "역사", bestTime: "오전", desc: "서울 도심에서 편하게 둘러보기 좋은 궁궐" },
+        { name: "서울시립미술관", emoji: "🎨", area: "시청", category: "전시", bestTime: "오후", desc: "덕수궁 일대와 함께 보기 좋은 전시 공간" },
+        { name: "더현대 서울", emoji: "🛍️", area: "여의도", category: "쇼핑", bestTime: "오후", desc: "실내 동선으로 넣기 좋은 대형 복합공간" },
+        { name: "여의도한강공원", emoji: "🌉", area: "여의도", category: "산책", bestTime: "저녁", desc: "한강 야경과 산책을 즐기기 좋은 공원" },
+        { name: "국립중앙박물관", emoji: "🏺", area: "용산", category: "전시", bestTime: "오전", desc: "서울 대표 박물관으로 실내 일정에 적합한 명소" },
+        { name: "이태원", emoji: "🍽️", area: "용산", category: "맛집", bestTime: "저녁", desc: "다양한 음식과 밤 분위기를 즐기기 좋은 거리" },
+        { name: "DDP", emoji: "✨", area: "동대문", category: "전시", bestTime: "오후", desc: "전시와 야간 조명 분위기를 함께 즐기기 좋은 랜드마크" },
+        { name: "동대문디자인플라자 야경", emoji: "🌙", area: "동대문", category: "야경", bestTime: "저녁", desc: "야간 산책과 사진 촬영에 잘 어울리는 코스" },
+        { name: "서울숲", emoji: "🌳", area: "성수", category: "공원", bestTime: "오전", desc: "성수 일대와 함께 묶기 좋은 넓은 도심 공원" },
+        { name: "성수동 카페거리", emoji: "☕", area: "성수", category: "카페", bestTime: "오후", desc: "감각적인 카페와 편집숍이 많은 동네" },
+        { name: "롯데월드타워", emoji: "🏙️", area: "잠실", category: "관광지", bestTime: "오후", desc: "전망과 쇼핑을 함께 즐기기 좋은 랜드마크" },
+        { name: "석촌호수", emoji: "🌸", area: "잠실", category: "산책", bestTime: "저녁", desc: "롯데월드타워와 함께 걷기 좋은 호수 산책 코스" },
+        { name: "코엑스 별마당도서관", emoji: "📚", area: "강남", category: "전시", bestTime: "오후", desc: "실내 사진 명소로 인기 있는 복합문화 공간" },
+        { name: "압구정로데오", emoji: "👗", area: "강남", category: "거리", bestTime: "저녁", desc: "트렌디한 쇼핑과 저녁 산책에 잘 어울리는 거리" }
+      ],
+
+      "부산": [
+        { name: "해운대해수욕장", emoji: "🏖️", area: "해운대", category: "바다", bestTime: "오전", desc: "부산 대표 해변으로 첫 일정에 넣기 좋은 명소" },
+        { name: "동백섬", emoji: "🌿", area: "해운대", category: "산책", bestTime: "오전", desc: "해운대와 함께 걷기 좋은 해안 산책 코스" },
+        { name: "더베이101", emoji: "🌃", area: "해운대", category: "야경", bestTime: "저녁", desc: "마린시티 야경을 보기 좋은 포인트" },
+        { name: "센텀시티", emoji: "🛍️", area: "해운대", category: "쇼핑", bestTime: "오후", desc: "실내 일정과 쇼핑을 함께 넣기 좋은 곳" },
+        { name: "광안리해수욕장", emoji: "🌉", area: "광안리", category: "바다", bestTime: "오후", desc: "광안대교 풍경을 즐기기 좋은 부산 대표 해변" },
+        { name: "밀락더마켓", emoji: "🍽️", area: "광안리", category: "맛집", bestTime: "저녁", desc: "광안리 일대와 함께 들르기 좋은 복합 먹거리 공간" },
+        { name: "감천문화마을", emoji: "🎨", area: "사하", category: "관광지", bestTime: "오전", desc: "컬러풀한 풍경으로 사진 찍기 좋은 마을" },
+        { name: "송도해수욕장", emoji: "🌊", area: "송도", category: "바다", bestTime: "오후", desc: "케이블카와 함께 묶기 좋은 바다 코스" },
+        { name: "송도해상케이블카", emoji: "🚠", area: "송도", category: "관광지", bestTime: "오후", desc: "부산 바다를 위에서 조망하기 좋은 체험 코스" },
+        { name: "자갈치시장", emoji: "🐟", area: "남포", category: "시장", bestTime: "점심", desc: "부산 대표 해산물 시장으로 식사 코스에 적합" },
+        { name: "BIFF광장", emoji: "🎬", area: "남포", category: "거리", bestTime: "오후", desc: "남포동 먹거리와 활기찬 거리를 즐기기 좋은 곳" },
+        { name: "용두산공원", emoji: "🌳", area: "남포", category: "공원", bestTime: "저녁", desc: "남포동 일정과 함께 가볍게 들르기 좋은 공원" },
+        { name: "흰여울문화마을", emoji: "🌊", area: "영도", category: "관광지", bestTime: "오후", desc: "바다 옆 산책과 사진 코스로 좋은 마을" },
+        { name: "태종대", emoji: "⛰️", area: "영도", category: "자연", bestTime: "오전", desc: "절벽과 바다 절경으로 유명한 부산 명소" },
+        { name: "오륙도 스카이워크", emoji: "🪟", area: "남구", category: "관광지", bestTime: "오후", desc: "바다 전망을 짧게 즐기기 좋은 스폿" },
+        { name: "해동용궁사", emoji: "🙏", area: "기장", category: "사찰", bestTime: "오전", desc: "바다와 사찰 풍경을 함께 볼 수 있는 유명 명소" },
+        { name: "롯데월드 어드벤처 부산", emoji: "🎡", area: "기장", category: "관광지", bestTime: "오후", desc: "기장권 일정에 넣기 좋은 테마파크" },
+        { name: "아난티 코브", emoji: "☕", area: "기장", category: "카페", bestTime: "오후", desc: "해안 풍경과 카페 분위기를 함께 즐기기 좋은 곳" }
+      ],
+
+      "인천": [
+        { name: "송도센트럴파크", emoji: "🌳", area: "송도", category: "공원", bestTime: "오전", desc: "송도의 대표 산책 코스로 여유롭게 둘러보기 좋은 곳" },
+        { name: "트라이보울", emoji: "🏛️", area: "송도", category: "전시", bestTime: "오후", desc: "송도 랜드마크로 사진과 문화 공간을 함께 즐기기 좋은 곳" },
+        { name: "인천도시역사관", emoji: "🏺", area: "송도", category: "전시", bestTime: "오후", desc: "송도 일대 실내 일정으로 넣기 좋은 박물관" },
+        { name: "송도한옥마을", emoji: "🏘️", area: "송도", category: "관광지", bestTime: "저녁", desc: "산책과 식사를 함께 하기 좋은 송도 명소" },
+        { name: "차이나타운", emoji: "🥟", area: "중구", category: "맛집", bestTime: "점심", desc: "인천 대표 먹거리 골목으로 들르기 좋은 곳" },
+        { name: "송월동 동화마을", emoji: "🎠", area: "중구", category: "관광지", bestTime: "오후", desc: "가볍게 사진 찍으며 걷기 좋은 테마 골목" },
+        { name: "개항장거리", emoji: "🏛️", area: "중구", category: "역사", bestTime: "오전", desc: "근대 건축과 함께 인천의 개항기 분위기를 느끼기 좋은 곳" },
+        { name: "자유공원", emoji: "🌿", area: "중구", category: "공원", bestTime: "오후", desc: "차이나타운과 함께 묶기 좋은 언덕 공원" },
+        { name: "월미도", emoji: "🎡", area: "월미", category: "바다", bestTime: "오후", desc: "바다 산책과 놀이시설을 함께 즐기기 좋은 곳" },
+        { name: "월미문화의거리", emoji: "🌙", area: "월미", category: "거리", bestTime: "저녁", desc: "야간 바다 분위기를 느끼기 좋은 해변 거리" },
+        { name: "월미바다열차", emoji: "🚋", area: "월미", category: "관광지", bestTime: "오후", desc: "월미도 풍경을 가볍게 둘러보기 좋은 이동 코스" },
+        { name: "을왕리해수욕장", emoji: "🏖️", area: "영종", category: "바다", bestTime: "오전", desc: "서해 바다 풍경을 즐기기 좋은 대표 해변" },
+        { name: "왕산해수욕장", emoji: "🌊", area: "영종", category: "바다", bestTime: "오후", desc: "을왕리와 함께 묶기 좋은 여유로운 해변" },
+        { name: "무의도 하나개해수욕장", emoji: "🏝️", area: "무의도", category: "바다", bestTime: "오전", desc: "자연 풍경과 해변 산책을 함께 즐기기 좋은 곳" },
+        { name: "소래포구", emoji: "🦀", area: "남동", category: "시장", bestTime: "점심", desc: "해산물 먹거리와 포구 분위기를 함께 느끼기 좋은 곳" },
+        { name: "소래습지생태공원", emoji: "🌾", area: "남동", category: "자연", bestTime: "오후", desc: "노을과 산책 코스로 인기 있는 생태 공원" }
+      ],
+
+      "광주": [
+        { name: "국립아시아문화전당", emoji: "🏛️", area: "동명", category: "전시", bestTime: "오전", desc: "광주 대표 문화공간으로 실내 일정에 잘 어울리는 곳" },
+        { name: "동리단길", emoji: "☕", area: "동명", category: "카페", bestTime: "오후", desc: "카페와 감성 상점이 모인 광주 인기 거리" },
+        { name: "양림동 역사문화마을", emoji: "🏘️", area: "양림", category: "역사", bestTime: "오전", desc: "근대 문화유산과 골목 풍경을 함께 볼 수 있는 마을" },
+        { name: "펭귄마을", emoji: "📸", area: "양림", category: "관광지", bestTime: "오후", desc: "가볍게 걷고 사진 찍기 좋은 골목 명소" },
+        { name: "사직공원 전망타워", emoji: "🌇", area: "양림", category: "야경", bestTime: "저녁", desc: "광주 시내 전경을 보기 좋은 전망 포인트" },
+        { name: "무등산국립공원", emoji: "⛰️", area: "무등산", category: "자연", bestTime: "오전", desc: "광주 대표 자연 코스로 숲과 산 풍경을 즐기기 좋은 곳" },
+        { name: "증심사", emoji: "🙏", area: "무등산", category: "사찰", bestTime: "오후", desc: "무등산 일대에서 함께 둘러보기 좋은 사찰" },
+        { name: "광주호 호수생태원", emoji: "🌿", area: "북구", category: "자연", bestTime: "오후", desc: "호수와 산책로가 잘 어우러진 힐링 코스" },
+        { name: "1913송정역시장", emoji: "🍢", area: "송정", category: "시장", bestTime: "점심", desc: "로컬 먹거리와 시장 분위기를 즐기기 좋은 곳" },
+        { name: "김대중컨벤션센터", emoji: "🏢", area: "상무", category: "전시", bestTime: "오후", desc: "상무지구와 함께 실내 일정으로 넣기 좋은 공간" },
+        { name: "상무시민공원", emoji: "🌳", area: "상무", category: "공원", bestTime: "저녁", desc: "상무지구에서 가볍게 산책하기 좋은 공원" },
+        { name: "대인예술시장", emoji: "🎨", area: "시내", category: "시장", bestTime: "저녁", desc: "예술과 야시장 분위기를 함께 느끼기 좋은 시장" },
+        { name: "국립광주박물관", emoji: "🏺", area: "북구", category: "전시", bestTime: "오전", desc: "광주 지역 문화재를 실내에서 차분히 보기 좋은 곳" },
+        { name: "전일빌딩245", emoji: "🏙️", area: "시내", category: "전시", bestTime: "오후", desc: "도심 역사와 전망을 함께 즐기기 좋은 복합 공간" }
+      ],
+
+      "대구": [
+        { name: "이월드 83타워", emoji: "🗼", area: "두류", category: "관광지", bestTime: "오후", desc: "대구 도심 랜드마크로 전망과 놀이시설을 함께 즐기기 좋은 곳" },
+        { name: "두류공원", emoji: "🌳", area: "두류", category: "공원", bestTime: "오전", desc: "83타워와 함께 둘러보기 좋은 넓은 도심 공원" },
+        { name: "근대골목", emoji: "🏛️", area: "중구", category: "역사", bestTime: "오전", desc: "대구 도심의 역사와 골목 분위기를 느끼기 좋은 코스" },
+        { name: "계산성당", emoji: "⛪", area: "중구", category: "관광지", bestTime: "오후", desc: "근대골목과 함께 묶기 좋은 대표 건축 명소" },
+        { name: "경상감영공원", emoji: "🌿", area: "중구", category: "공원", bestTime: "오후", desc: "도심 한가운데서 가볍게 쉬기 좋은 역사 공원" },
+        { name: "동성로", emoji: "🛍️", area: "중구", category: "거리", bestTime: "저녁", desc: "쇼핑과 저녁 산책을 즐기기 좋은 대구 중심 거리" },
+        { name: "서문시장", emoji: "🍜", area: "중구", category: "시장", bestTime: "점심", desc: "먹거리와 시장 분위기를 동시에 즐기기 좋은 곳" },
+        { name: "김광석다시그리기길", emoji: "🎵", area: "방천", category: "거리", bestTime: "오후", desc: "벽화와 카페, 감성 산책이 어울리는 명소" },
+        { name: "수성못", emoji: "🌙", area: "수성", category: "야경", bestTime: "저녁", desc: "저녁 산책과 야경을 보기 좋은 대구 대표 호수" },
+        { name: "수성못 카페거리", emoji: "☕", area: "수성", category: "카페", bestTime: "오후", desc: "호수 일대와 함께 쉬어가기 좋은 카페 코스" },
+        { name: "앞산전망대", emoji: "🌄", area: "앞산", category: "자연", bestTime: "오후", desc: "대구 시내를 내려다보기 좋은 전망 명소" },
+        { name: "앞산케이블카", emoji: "🚠", area: "앞산", category: "관광지", bestTime: "오후", desc: "앞산 코스를 편하게 즐기기 좋은 이동 수단" },
+        { name: "팔공산 케이블카", emoji: "🚡", area: "팔공산", category: "자연", bestTime: "오전", desc: "대구 북동권 자연 풍경을 보기 좋은 코스" },
+        { name: "동화사", emoji: "🙏", area: "팔공산", category: "사찰", bestTime: "오후", desc: "팔공산과 함께 둘러보기 좋은 대표 사찰" },
+        { name: "대구미술관", emoji: "🎨", area: "수성", category: "전시", bestTime: "오전", desc: "실내 전시 일정으로 넣기 좋은 문화 공간" },
+        { name: "엑스코", emoji: "🏢", area: "북구", category: "전시", bestTime: "오후", desc: "북구권 실내 일정으로 무난하게 묶기 좋은 곳" }
+      ],
+
+      "전주": [
+        { name: "전주한옥마을", emoji: "🏯", area: "한옥마을", category: "관광지", bestTime: "오전", desc: "전주 여행의 중심이 되는 대표 명소" },
+        { name: "경기전", emoji: "🏛️", area: "한옥마을", category: "역사", bestTime: "오후", desc: "한옥마을과 함께 보기 좋은 역사 명소" },
+        { name: "전동성당", emoji: "⛪", area: "한옥마을", category: "관광지", bestTime: "오후", desc: "사진 명소로 인기 있는 전주 대표 건축물" },
+        { name: "오목대", emoji: "🌿", area: "한옥마을", category: "산책", bestTime: "저녁", desc: "한옥마을 전망을 보기 좋은 산책 포인트" },
+        { name: "자만벽화마을", emoji: "🎨", area: "한옥마을", category: "관광지", bestTime: "오후", desc: "벽화와 골목 사진을 남기기 좋은 마을" },
+        { name: "남부시장", emoji: "🛍️", area: "한옥마을", category: "시장", bestTime: "저녁", desc: "전주 먹거리를 즐기기 좋은 대표 시장" },
+        { name: "전주향교", emoji: "📚", area: "한옥마을", category: "역사", bestTime: "오전", desc: "고즈넉한 분위기를 느끼기 좋은 전통 공간" },
+        { name: "객리단길", emoji: "☕", area: "시내", category: "카페", bestTime: "오후", desc: "카페와 식당이 많은 전주 감성 거리" },
+        { name: "전주객사", emoji: "🏛️", area: "시내", category: "역사", bestTime: "오전", desc: "시내 일정과 함께 보기 좋은 역사 건축물" },
+        { name: "전라감영", emoji: "🏯", area: "시내", category: "역사", bestTime: "오후", desc: "도심 속에서 전주의 역사 분위기를 느끼기 좋은 곳" },
+        { name: "덕진공원", emoji: "🌿", area: "덕진", category: "공원", bestTime: "오후", desc: "산책하기 좋은 전주 대표 공원" },
+        { name: "전주수목원", emoji: "🌳", area: "덕진", category: "자연", bestTime: "오전", desc: "한적하게 자연을 즐기기 좋은 수목원" },
+        { name: "완산공원", emoji: "🌸", area: "완산", category: "공원", bestTime: "오후", desc: "계절 산책 코스로 넣기 좋은 전주 공원" },
+        { name: "한벽문화관", emoji: "🎭", area: "완산", category: "전시", bestTime: "저녁", desc: "한옥마을 동선과 함께 묶기 좋은 문화 공간" }
+      ],
+
+      "경주": [
+        { name: "불국사", emoji: "🙏", area: "불국사", category: "사찰", bestTime: "오전", desc: "경주 대표 세계유산으로 오전 일정에 잘 어울리는 명소" },
+        { name: "석굴암", emoji: "🪨", area: "불국사", category: "역사", bestTime: "오후", desc: "불국사권과 함께 둘러보기 좋은 문화유산" },
+        { name: "동궁과 월지", emoji: "🌙", area: "시내", category: "야경", bestTime: "저녁", desc: "야간 풍경이 특히 아름다운 경주 대표 명소" },
+        { name: "첨성대", emoji: "⭐", area: "시내", category: "역사", bestTime: "오후", desc: "대릉원과 함께 묶기 좋은 경주 상징 명소" },
+        { name: "대릉원", emoji: "🌿", area: "시내", category: "역사", bestTime: "오전", desc: "경주 고분 문화를 가까이서 볼 수 있는 곳" },
+        { name: "황리단길", emoji: "☕", area: "시내", category: "카페", bestTime: "점심", desc: "카페와 로컬 상점이 모인 경주 인기 거리" },
+        { name: "월정교", emoji: "🌉", area: "시내", category: "관광지", bestTime: "저녁", desc: "야간 조명과 함께 보기 좋은 경주 다리 명소" },
+        { name: "국립경주박물관", emoji: "🏺", area: "시내", category: "전시", bestTime: "오전", desc: "신라 유물을 실내에서 차분히 보기 좋은 박물관" },
+        { name: "교촌한옥마을", emoji: "🏘️", area: "시내", category: "관광지", bestTime: "오후", desc: "경주 전통 마을 분위기를 느끼기 좋은 곳" },
+        { name: "보문호", emoji: "🚶", area: "보문", category: "산책", bestTime: "오후", desc: "보문단지에서 여유롭게 걷기 좋은 호수 코스" },
+        { name: "보문관광단지", emoji: "🏨", area: "보문", category: "관광지", bestTime: "오후", desc: "리조트와 호수 주변 코스를 함께 즐기기 좋은 곳" },
+        { name: "경주월드", emoji: "🎢", area: "보문", category: "관광지", bestTime: "오후", desc: "보문권에서 액티브하게 즐기기 좋은 테마파크" },
+        { name: "양동마을", emoji: "🏯", area: "양동", category: "역사", bestTime: "오전", desc: "전통 마을 풍경을 느끼기 좋은 세계유산" },
+        { name: "동해안 감포", emoji: "🌊", area: "감포", category: "바다", bestTime: "오전", desc: "경주 동해안 분위기를 느끼기 좋은 해안 코스" },
+        { name: "주상절리 파도소리길", emoji: "🌊", area: "감포", category: "산책", bestTime: "오후", desc: "바다 절벽 풍경을 따라 걷기 좋은 길" },
+        { name: "문무대왕릉", emoji: "⚓", area: "감포", category: "역사", bestTime: "오후", desc: "동해안과 함께 둘러보기 좋은 상징적 유적" }
+      ],
+
+      "여수": [
+        { name: "오동도", emoji: "🌿", area: "시내", category: "자연", bestTime: "오전", desc: "산책하기 좋은 여수 대표 명소" },
+        { name: "아쿠아플라넷 여수", emoji: "🐠", area: "시내", category: "실내", bestTime: "오후", desc: "날씨와 상관없이 즐기기 좋은 실내 명소" },
+        { name: "이순신광장", emoji: "⚔️", area: "시내", category: "관광지", bestTime: "오후", desc: "여수 바다와 시내 분위기를 함께 느끼기 좋은 광장" },
+        { name: "여수밤바다", emoji: "🌙", area: "시내", category: "야경", bestTime: "저녁", desc: "여수 여행의 대표 야경 코스" },
+        { name: "낭만포차거리", emoji: "🍻", area: "시내", category: "맛집", bestTime: "저녁", desc: "저녁 먹거리와 분위기를 즐기기 좋은 거리" },
+        { name: "고소동 벽화마을", emoji: "🎨", area: "시내", category: "관광지", bestTime: "오후", desc: "언덕 골목과 바다 풍경을 함께 담기 좋은 마을" },
+        { name: "돌산공원", emoji: "🌉", area: "돌산", category: "야경", bestTime: "저녁", desc: "여수 야경을 보기 좋은 대표 장소" },
+        { name: "여수해상케이블카", emoji: "🚠", area: "돌산", category: "관광지", bestTime: "오후", desc: "돌산과 자산 일대를 잇는 여수 대표 체험 코스" },
+        { name: "향일암", emoji: "🙏", area: "돌산", category: "사찰", bestTime: "오전", desc: "바다 전망이 좋은 여수 대표 사찰" },
+        { name: "예술랜드", emoji: "📸", area: "돌산", category: "관광지", bestTime: "오후", desc: "바다 배경 사진 명소로 인기 있는 공간" },
+        { name: "하멜등대", emoji: "🗼", area: "시내", category: "관광지", bestTime: "오후", desc: "가볍게 들르기 좋은 바닷가 포토 스폿" },
+        { name: "만성리검은모래해변", emoji: "🏖️", area: "북부", category: "바다", bestTime: "오전", desc: "여수에서 색다른 해변 풍경을 볼 수 있는 곳" },
+        { name: "소호동동다리", emoji: "🌉", area: "소호", category: "야경", bestTime: "저녁", desc: "현지인도 많이 찾는 여수 야경 산책 코스" },
+        { name: "웅천친수공원", emoji: "🌳", area: "웅천", category: "공원", bestTime: "오후", desc: "바다와 공원을 함께 즐기기 좋은 여유로운 코스" }
+      ],
+
+      "제주": [
+        { name: "성산일출봉", emoji: "🌅", area: "동부", category: "자연", bestTime: "오전", desc: "제주 동부 대표 자연 명소" },
+        { name: "우도", emoji: "🏝️", area: "동부", category: "섬", bestTime: "오전", desc: "하루 코스로 다녀오기 좋은 대표 섬" },
+        { name: "섭지코지", emoji: "🌊", area: "동부", category: "산책", bestTime: "오후", desc: "해안 절경과 산책을 함께 즐기기 좋은 곳" },
+        { name: "함덕해수욕장", emoji: "🏖️", area: "북동", category: "바다", bestTime: "오전", desc: "맑은 바다색으로 유명한 제주 북동부 해변" },
+        { name: "동문시장", emoji: "🛍️", area: "제주시", category: "시장", bestTime: "저녁", desc: "제주 먹거리와 기념품을 보기 좋은 시장" },
+        { name: "용두암", emoji: "🪨", area: "제주시", category: "관광지", bestTime: "오후", desc: "공항 근처에서 가볍게 들르기 좋은 제주시 명소" },
+        { name: "사려니숲길", emoji: "🌲", area: "중산간", category: "자연", bestTime: "오전", desc: "숲길 산책과 힐링에 잘 어울리는 제주 코스" },
+        { name: "한라산", emoji: "⛰️", area: "중산간", category: "자연", bestTime: "오전", desc: "제주의 상징으로 자연 중심 여행에 잘 맞는 코스" },
+        { name: "협재해수욕장", emoji: "🏖️", area: "서부", category: "바다", bestTime: "오후", desc: "맑은 바다색이 예쁜 대표 해변" },
+        { name: "한림공원", emoji: "🌴", area: "서부", category: "공원", bestTime: "오후", desc: "협재권에서 함께 둘러보기 좋은 식물·산책 명소" },
+        { name: "오설록", emoji: "🍵", area: "서부", category: "카페", bestTime: "오후", desc: "녹차밭과 카페를 함께 즐길 수 있는 곳" },
+        { name: "카멜리아힐", emoji: "🌺", area: "서귀포", category: "자연", bestTime: "오후", desc: "꽃과 산책을 즐기기 좋은 서귀포 명소" },
+        { name: "천지연폭포", emoji: "💧", area: "서귀포", category: "자연", bestTime: "오후", desc: "서귀포 대표 폭포 명소" },
+        { name: "쇠소깍", emoji: "🚣", area: "서귀포", category: "자연", bestTime: "오전", desc: "에메랄드빛 물빛과 산책을 즐기기 좋은 곳" },
+        { name: "중문색달해변", emoji: "🌊", area: "중문", category: "바다", bestTime: "오후", desc: "중문권에서 바다 풍경을 보기 좋은 해변" },
+        { name: "주상절리대", emoji: "🪨", area: "중문", category: "관광지", bestTime: "오후", desc: "제주 화산지형의 특징을 보기 좋은 명소" }
+      ]
+    };
+
+    const regionAliases = {
+      "서울": "서울",
+      "서울시": "서울",
+      "서울특별시": "서울",
+      "부산": "부산",
+      "부산시": "부산",
+      "부산광역시": "부산",
+      "인천": "인천",
+      "인천시": "인천",
+      "인천광역시": "인천",
+      "광주": "광주",
+      "광주시": "광주",
+      "광주광역시": "광주",
+      "대구": "대구",
+      "대구시": "대구",
+      "대구광역시": "대구",
+      "전주": "전주",
+      "전주시": "전주",
+      "경주": "경주",
+      "경주시": "경주",
+      "여수": "여수",
+      "여수시": "여수",
+      "강릉": "강릉",
+      "강릉시": "강릉",
+      "제주": "제주",
+      "제주시": "제주",
+      "제주도": "제주",
+      "제주특별자치도": "제주",
+      "제주특별자치시": "제주",
+      "제ㅈ주": "제주"
+    };
+
+    const defaultPlaces = [
+      { name: "대표 관광지", emoji: "📍", area: "중심", category: "관광지", bestTime: "오전", desc: "지역에서 가장 유명한 대표 명소" },
+      { name: "지역 전통시장", emoji: "🛍️", area: "중심", category: "시장", bestTime: "점심", desc: "지역 먹거리를 즐기기 좋은 시장" },
+      { name: "인기 맛집 거리", emoji: "🍜", area: "중심", category: "맛집", bestTime: "점심", desc: "식사 코스로 넣기 좋은 장소" },
+      { name: "전망 좋은 카페", emoji: "☕", area: "중심", category: "카페", bestTime: "오후", desc: "휴식하기 좋은 카페 코스" },
+      { name: "산책하기 좋은 공원", emoji: "🌿", area: "중심", category: "공원", bestTime: "오후", desc: "가볍게 걷기 좋은 장소" },
+      { name: "사진 명소", emoji: "📸", area: "중심", category: "관광지", bestTime: "오후", desc: "사진 찍기 좋은 장소" },
+      { name: "야경 명소", emoji: "🌙", area: "중심", category: "야경", bestTime: "저녁", desc: "저녁 일정으로 넣기 좋은 장소" }
+    ];
+
+    const travelStyles = {
+      balanced: {
+        label: "균형형",
+        preferredCategories: []
+      },
+      healing: {
+        label: "힐링",
+        preferredCategories: ["자연", "바다", "산책", "공원", "카페"]
+      },
+      foodie: {
+        label: "맛집 탐방",
+        preferredCategories: ["맛집", "시장", "카페", "항구"]
+      },
+      photo: {
+        label: "사진 명소",
+        preferredCategories: ["관광지", "바다", "야경", "전시", "거리"]
+      },
+      activity: {
+        label: "액티브",
+        preferredCategories: ["자연", "산책", "바다", "공원", "섬"]
+      },
+      culture: {
+        label: "문화·역사",
+        preferredCategories: ["역사", "전시", "관광지", "사찰"]
+      }
+    };
+
+    const TIME_SLOTS = ["오전", "점심", "오후", "저녁"];
+    const MAX_PLACES_PER_DAY = 4;
+    const MOVE_TIME_BY_CATEGORY = {
+      "시장": [15, 25],
+      "맛집": [15, 25],
+      "카페": [15, 25],
+      "바다": [20, 35],
+      "자연": [20, 35],
+      "역사": [15, 30],
+      "전시": [15, 30]
+    };
+    let planText = "";
+
+    function generatePlan() {
+      const { regionInput, daysInput, styleInput, result, copyButton, copyMessage } = getDomElements();
+      const rawRegion = regionInput.value.trim();
+      const days = Number(daysInput.value);
+      const travelStyleKey = styleInput.value;
+      const travelStyle = travelStyles[travelStyleKey] || travelStyles.balanced;
+      const region = normalizeRegion(rawRegion);
+
+      if (!rawRegion) {
+        alert("여행 지역을 입력해주세요.");
+        return;
+      }
+
+      const places = clonePlaces(travelData[region] || defaultPlaces);
+      const hotel = createHotel(region);
+      const selectedPlaces = selectPlacesForTrip(places, days, travelStyle);
+      const groupedPlaces = groupPlacesByAreaAndDays(selectedPlaces, days);
+      const summaryHtml = createSummaryCard(region, days, travelStyle.label);
+      const dayPlans = groupedPlaces.map((dayPlaces, index) => createDayPlan(dayPlaces, index, hotel));
+
+      result.innerHTML = [summaryHtml, ...dayPlans.map(dayPlan => dayPlan.html)].join("");
+      planText = createPlanText(region, travelStyle.label, hotel, dayPlans);
+      copyButton.style.display = "block";
+      copyMessage.style.display = "none";
+    }
+
+    function selectPlacesForTrip(places, days, travelStyle) {
+      const neededCount = days * 4;
+      const preferredCategories = new Set(travelStyle.preferredCategories || []);
+      const placesBySlot = Object.fromEntries(TIME_SLOTS.map((slot) => [slot, []]));
+      const fallbackPlaces = [];
+
+      [...places]
+        .sort((a, b) => Number(preferredCategories.has(b.category)) - Number(preferredCategories.has(a.category)))
+        .forEach((place) => {
+          if (placesBySlot[place.bestTime]) {
+            placesBySlot[place.bestTime].push(place);
+          }
+          fallbackPlaces.push(place);
+        });
+
+      return dedupePlaces([
+        ...TIME_SLOTS.flatMap((slot) => placesBySlot[slot]),
+        ...fallbackPlaces
+      ]).slice(0, neededCount);
+    }
+
+    function groupPlacesByAreaAndDays(places, days) {
+      const grouped = Array.from({ length: days }, () => []);
+      const areaMap = {};
+
+      places.forEach((place) => {
+        if (!areaMap[place.area]) areaMap[place.area] = [];
+        areaMap[place.area].push(place);
+      });
+
+      const areaGroups = Object.values(areaMap).sort((a, b) => b.length - a.length);
+
+      areaGroups.forEach((areaPlaces) => {
+        areaPlaces.forEach((place) => {
+          const dayIndex = findBestDayForPlace(grouped, place, MAX_PLACES_PER_DAY);
+          grouped[dayIndex].push(place);
+        });
+      });
+
+      return grouped;
+    }
+
+    function findBestDayForPlace(grouped, place, maxPerDay) {
+      let bestDayIndex = -1;
+      let bestScore = -Infinity;
+
+      grouped.forEach((dayPlaces, index) => {
+        if (dayPlaces.length >= maxPerDay) return;
+
+        const loadScore = (maxPerDay - dayPlaces.length) * 2;
+        const sameAreaBonus = dayPlaces.some(dayPlace => dayPlace.area === place.area) ? 3 : 0;
+        const sameTimePenalty = dayPlaces.some(dayPlace => dayPlace.bestTime === place.bestTime) ? -1 : 0;
+        const score = loadScore + sameAreaBonus + sameTimePenalty;
+
+        if (score > bestScore) {
+          bestScore = score;
+          bestDayIndex = index;
+        }
+      });
+
+      if (bestDayIndex !== -1) {
+        return bestDayIndex;
+      }
+
+      return grouped.reduce((bestIndex, dayPlaces, index) => {
+        if (dayPlaces.length < grouped[bestIndex].length) {
+          return index;
+        }
+        return bestIndex;
+      }, 0);
+    }
+
+    function normalizeRegion(input) {
+      const compact = input.replace(/\s+/g, "");
+      return regionAliases[input] || regionAliases[compact] || compact;
+    }
+
+    function createAreaFlow(dayPlaces) {
+      const areas = [...new Set(dayPlaces.map((place) => place.area))];
+      return areas.length ? areas.join(" → ") : "중심";
+    }
+
+    function createRouteInfo(hotel, dayPlaces) {
+      return [
+        hotel,
+        ...dayPlaces.slice(0, MAX_PLACES_PER_DAY).map((place) => ({
+          ...place,
+          moveTime: estimateMoveTime(place)
+        }))
+      ];
+    }
+
+    function createRouteMapHtml(routeInfo) {
+      const routeItems = routeInfo.map((item, index) => {
+        const next = routeInfo[index + 1];
+        return `
+          <div class="route-point">${item.emoji} ${item.name}</div>
+          ${next ? `<div class="route-line">↓ 차량 약 ${next.moveTime}분</div>` : ""}
+        `;
+      }).join("");
+
+      return `
+        <div class="route-map">
+          <div class="route-title">🗺️ 동선 보기</div>
+          ${routeItems}
+        </div>
+      `;
+    }
+
+    function createDayPlan(dayPlaces, index, hotel) {
+      const dayNumber = index + 1;
+      const score = calculateScore(dayPlaces);
+      const routeInfo = createRouteInfo(hotel, dayPlaces);
+      const areaFlow = createAreaFlow(dayPlaces);
+      const schedule = buildSchedule(dayPlaces);
+
+      return {
+        html: `
+          <div class="result-card day-card">
+            <div class="day-header">
+              <div>
+                <div class="day-title">${dayNumber}일차</div>
+                <div class="day-subtitle">${dayPlaces.length}개의 추천 장소를 카드로 정리했어요.</div>
+              </div>
+              <div class="score">${score}</div>
+            </div>
+
+            <div class="area-box">
+              📍 오늘의 이동 구역<br>
+              <span>${areaFlow}</span>
+            </div>
+
+            ${createRouteMapHtml(routeInfo)}
+            ${schedule.map(createScheduleItemHtml).join("")}
+          </div>
+        `,
+        text: [
+          `${dayNumber}일차 - ${score}`,
+          `오늘의 이동 구역: ${areaFlow}`,
+          `동선: ${routeInfo.map((route) => `${route.emoji} ${route.name}`).join(" → ")}`,
+          "",
+          ...schedule.map((item) => (
+            item.place
+              ? `${item.slot}: ${item.place.emoji} ${item.place.name} - ${item.place.desc}`
+              : `${item.slot}: 자유시간`
+          )),
+          ""
+        ].join("\n")
+      };
+    }
+
+    function buildSchedule(dayPlaces) {
+      const used = new Set();
+
+      return TIME_SLOTS.map((slot) => ({
+        slot,
+        place: findPlaceForSlot(dayPlaces, slot, used)
+      }));
+    }
+
+    function findPlaceForSlot(dayPlaces, slot, used) {
+      const exactMatch = dayPlaces.find((place) => place.bestTime === slot && !used.has(place.name));
+      const selectedPlace = exactMatch || dayPlaces.find((place) => !used.has(place.name));
+
+      if (!selectedPlace) {
+        return null;
+      }
+
+      used.add(selectedPlace.name);
+      return selectedPlace;
+    }
+
+    function createScheduleItemHtml({ slot, place }) {
+      const content = place
+        ? {
+            title: `${place.emoji} ${place.name}`,
+            description: place.desc
+          }
+        : {
+            title: "☕ 자유시간",
+            description: "식사, 휴식, 카페 방문 등 여유롭게 활용하세요."
+          };
+
+      return `
+        <div class="schedule-item">
+          <div class="time">${slot}</div>
+          <div class="schedule-body">
+            <div class="place">${content.title}</div>
+            <div class="desc">${content.description}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function createSummaryCard(region, days, styleLabel) {
+      return `
+        <div class="result-card summary-card">
+          <div class="summary-eyebrow">Travel Overview</div>
+          <div class="summary-title">${region} ${days}일 여행 플랜</div>
+          <div class="summary-meta">
+            <div class="summary-pill">
+              <div class="summary-pill-label">여행 지역</div>
+              <div class="summary-pill-value">${region}</div>
+            </div>
+            <div class="summary-pill">
+              <div class="summary-pill-label">여행 일수</div>
+              <div class="summary-pill-value">${days}일</div>
+            </div>
+            <div class="summary-pill">
+              <div class="summary-pill-label">여행 스타일</div>
+              <div class="summary-pill-value">${styleLabel}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function createPlanText(region, styleLabel, hotel, dayPlans) {
+      return [
+        "국내 여행 동선 계획",
+        `지역: ${region}`,
+        `여행 스타일: ${styleLabel}`,
+        `숙소 위치: ${hotel.name}`,
+        "",
+        ...dayPlans.map((dayPlan) => dayPlan.text)
+      ].join("\n");
+    }
+
+    function createHotel(region) {
+      return {
+        name: `${region} 중심지`,
+        emoji: "🏨",
+        area: "중심",
+        category: "숙소",
+        bestTime: "시작",
+        desc: "여행 시작 지점"
+      };
+    }
+
+    function clonePlaces(places) {
+      return places.map((place) => ({ ...place }));
+    }
+
+    function dedupePlaces(places) {
+      const names = new Set();
+      return places.filter((place) => {
+        if (names.has(place.name)) {
+          return false;
+        }
+        names.add(place.name);
+        return true;
+      });
+    }
+
+    function getDomElements() {
+      return {
+        regionInput: document.getElementById("region"),
+        daysInput: document.getElementById("days"),
+        styleInput: document.getElementById("travelStyle"),
+        result: document.getElementById("result"),
+        copyButton: document.getElementById("copyBtn"),
+        copyMessage: document.getElementById("copyMessage")
+      };
+    }
+
+    function estimateMoveTime(place) {
+      const [min, max] = MOVE_TIME_BY_CATEGORY[place.category] || [20, 40];
+      return randomTime(min, max);
+    }
+
+    function randomTime(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function calculateScore(dayPlaces) {
+      const areas = new Set(dayPlaces.map(place => place.area));
+
+      if (areas.size <= 1) return "🟢 효율적";
+      if (areas.size <= 2) return "🟡 보통";
+      return "🔴 비효율적";
+    }
+
+    function copyPlan() {
+      navigator.clipboard.writeText(planText).then(() => {
+        getDomElements().copyMessage.style.display = "block";
+      });
+    }
+  </script>
+</body>
+</html>
